@@ -4,7 +4,6 @@ import image from '@/assets/templates/employeedb.png';
 import imageDark from '@/assets/templates/employeedb-dark.png';
 
 export const employeeDb: Template = {
-    id: '1',
     slug: 'employees-db',
     name: 'Employees schema',
     shortDescription: 'Employees, departments, and salaries',
@@ -13,6 +12,18 @@ export const employeeDb: Template = {
     image,
     imageDark,
     tags: ['mysql'],
+    keywords: [
+        'Employees database schema',
+        'Employees database template',
+        'database schema visualization',
+        'Employees database design',
+        'ChartDB',
+        'Employees schema diagram',
+        'relational database structure',
+        'Employees development',
+        'Employees tables',
+        'database template for Employees',
+    ],
     featured: true,
     diagram: {
         id: 'diagramexample01',
