@@ -28,6 +28,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { useLocalConfig } from '@/hooks/use-local-config';
 import { useNavigate } from 'react-router-dom';
 import { useAlert } from '@/context/alert-context/alert-context';
+import { User } from 'lucide-react';
+import { AccountPanel } from '@/auth';
+import {
+    Dialog,
+    DialogContent,
+    DialogTrigger,
+} from '@/components/dialog/dialog';
 
 export interface MenuProps {}
 
@@ -498,5 +505,24 @@ export const Menu: React.FC<MenuProps> = () => {
                 </MenubarContent>
             </MenubarMenu>
         </Menubar>
+    );
+};
+
+export const AccountMenu = () => {
+    const { t } = useTranslation();
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <button
+                    className="inline-flex size-8 items-center justify-center rounded-sm hover:bg-accent"
+                    aria-label={t('menu.account.account')}
+                >
+                    <User className="size-4" />
+                </button>
+            </DialogTrigger>
+            <DialogContent showClose className="max-w-xl">
+                <AccountPanel />
+            </DialogContent>
+        </Dialog>
     );
 };
