@@ -32,6 +32,14 @@ const encodeBase64Url = (buffer: ArrayBuffer) =>
         .replace(/\//g, '_')
         .replace(/=+$/, '');
 
+export const passkeyOptionsError = (options: {
+    error_code?: string;
+    message?: string;
+}) =>
+    options.error_code === 'webauthn_not_registered'
+        ? '등록된 패스키가 없습니다. 이메일/비밀번호로 로그인한 뒤 패스키를 등록하세요.'
+        : (options.message ?? '패스키 옵션을 가져오지 못했습니다.');
+
 export const AuthProvider = ({ children }: React.PropsWithChildren) => {
     const [session, setSession] = useState<Session>();
     const [loading, setLoading] = useState(true);
@@ -100,9 +108,7 @@ export const LoginPage = () => {
             const publicKey =
                 options.public_key?.publicKey ?? options.public_key;
             if (!optionsResponse.ok || !publicKey?.challenge) {
-                throw new Error(
-                    options.message ?? '패스키 옵션을 가져오지 못했습니다.'
-                );
+                throw new Error(passkeyOptionsError(options));
             }
             const credential = (await navigator.credentials.get({
                 publicKey: {
