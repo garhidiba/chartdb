@@ -127,7 +127,7 @@ chartdb.user_settings
 - 검증: 비로그인 상태에서 `/`, `/diagrams/:id`, `/examples`, `/templates/*` 직접 접근이 로그인으로 이동; 로그인·패스키 성공 후 원래 주소 복귀; 로그아웃 후 뒤로가기로 데이터 재노출되지 않음.
 - 커밋 조건: 인증 전 데이터 요청이 발생하지 않고, 공통 로그인 API로 로그인할 수 있을 것.
 
-### S04 — 서버 저장소 어댑터 전환
+### S04 (2단계) — 서버 저장소 어댑터 전환
 
 - 범위: `StorageProvider`를 유지 가능한 인터페이스로 분리하고, 로그인 후에는 원격 API 구현을 주입한다.
 - 선행 조건: S02, S03.
@@ -140,7 +140,7 @@ chartdb.user_settings
 - 검증: 기존 단위 테스트와 새 adapter 계약 테스트; 새 브라우저에서 저장 문서 복원; 새로고침 후 변경 보존; 다른 계정에서 목록이 비어 있음; 409 충돌 메시지 확인.
 - 커밋 조건: 모든 편집 저장 경로가 서버 API만 호출하고 사용자 경계를 보존할 것.
 
-### S05 — 기존 로컬 데이터 명시적 가져오기
+### S05 (2단계) — 기존 로컬 데이터 명시적 가져오기
 
 - 범위: 로그인 후 한 번만 보이는 가져오기 안내, Dexie 읽기, 서버 import API, 결과·실패 표시.
 - 선행 조건: S04.
@@ -153,7 +153,7 @@ chartdb.user_settings
 - 검증: 취소 시 네트워크 요청 없음; 가져온 문서가 같은 계정에서만 보임; 재실행은 중복 생성하지 않음; 부분 실패가 성공 항목을 롤백하지 않음.
 - 커밋 조건: 명시적 동의와 계정 표시 없이 로컬 데이터를 전송하는 경로가 없을 것.
 
-### S06 — 패스키 관리·운영 마무리
+### S06 (1단계) — 패스키 관리·운영 마무리
 
 - 범위: 로그인한 사용자의 패스키 등록·별칭·삭제 UI, 환경 예시, 배포 runbook, 보안·회귀 검증.
 - 선행 조건: S03. S05와 병렬 가능.
@@ -169,7 +169,7 @@ chartdb.user_settings
 
 2단계를 시작하기 전에 `/Users/yuseungcheol/Desktop/project/synol-server/synol-backend-rust/sql/chartdb.sql`을 운영 DB에 적용하고 재실행한다. 이 SQL은 `chartdb.diagrams`, `chartdb.user_settings`, 소유자 조회 인덱스와 `updated_at` 트리거를 만든다.
 
-### S02 — Rust ChartDB 개인 API
+### S02 (2단계) — Rust ChartDB 개인 API
 
 - 범위: `src/router/api/v1/chartdb/`, controller/service/repository/entity/request/response DTO, OpenAPI 등록.
 - 선행 조건: 1단계 완료 및 `sql/chartdb.sql` 적용.
