@@ -5,6 +5,7 @@ export const ko_KR: LanguageTranslation = {
         editor_sidebar: {
             new_diagram: '새로 만들기',
             browse: '열기',
+            share: '공유',
             tables: '테이블',
             refs: 'Refs',
             dependencies: '종속성',
@@ -80,6 +81,33 @@ export const ko_KR: LanguageTranslation = {
             alias_failed: '패스키 별칭을 저장하지 못했습니다.',
             passkey_deleted: '패스키를 삭제했습니다.',
             delete_confirm: '이 패스키를 삭제할까요?',
+        },
+        share: {
+            title: '다이어그램 공유',
+            description:
+                '링크를 가진 모든 사용자가 이 다이어그램을 볼 수 있습니다.',
+            expires_in: '링크 만료 기간',
+            '1_days': '1일',
+            '7_days': '7일',
+            '15_days': '15일',
+            '30_days': '30일',
+            unlimited: '무제한',
+            create: '링크 생성',
+            new_link: '새 공유 링크',
+            link: '공유 링크',
+            show_link: '링크 주소 보기',
+            link_unavailable:
+                '기존 링크는 주소를 표시할 수 없습니다. 새 링크를 만들어 주소를 관리하세요.',
+            copy: '복사',
+            revoke: '해제',
+            revoke_confirm: '이 공유 링크를 해제할까요?',
+            expires_at: '{{date}}에 만료',
+            empty: '활성화된 공유 링크가 없습니다.',
+            loading: '공유 링크를 불러오는 중',
+            load_failed: '공유 링크를 불러오지 못했습니다.',
+            create_failed: '공유 링크를 만들지 못했습니다.',
+            copy_failed: '공유 링크를 복사하지 못했습니다.',
+            revoke_failed: '공유 링크를 해제하지 못했습니다.',
         },
 
         delete_diagram_alert: {
