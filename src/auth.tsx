@@ -239,7 +239,12 @@ export const LoginPage = () => {
     );
 };
 
-type Credential = { id: string; alias?: string | null; created_at: string };
+type Credential = {
+    id: string;
+    alias?: string | null;
+    created_at: string;
+    last_used_at?: string | null;
+};
 
 export const AccountPanel = () => {
     const { logout } = useAuth();
@@ -450,6 +455,19 @@ export const AccountPanel = () => {
                                 }
                                 placeholder={t('account.passkey_alias')}
                             />
+                            <p className="w-full text-xs text-muted-foreground">
+                                {t('account.passkey_registered_at')}:{' '}
+                                {new Date(
+                                    credential.created_at
+                                ).toLocaleString()}
+                                {' · '}
+                                {t('account.passkey_last_used_at')}:{' '}
+                                {credential.last_used_at
+                                    ? new Date(
+                                          credential.last_used_at
+                                      ).toLocaleString()
+                                    : t('account.passkey_never_used')}
+                            </p>
                             <button
                                 className="h-9 rounded-md px-3 text-xs font-medium hover:bg-accent"
                                 type="button"
