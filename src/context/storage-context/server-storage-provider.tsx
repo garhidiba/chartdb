@@ -75,9 +75,11 @@ export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
     children,
 }) => {
     const versions = useRef(new Map<string, string>());
+    const filters = useRef(new Map<string, string>());
     const read = useCallback(async (id: string) => {
         const stored = await api<StoredDiagram>(`/diagrams/${id}`);
         versions.current.set(id, stored.updated_at);
+        filters.current.set(id, JSON.stringify(stored.filter));
         return { diagram: reviveDates(stored.document), filter: stored.filter };
     }, []);
     const write = useCallback(
@@ -161,8 +163,11 @@ export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
         };
         const getFilter = async (id: string) => (await read(id)).filter;
         const setFilter = async (id: string, filter: DiagramFilter) => {
+            const serialized = JSON.stringify(filter);
+            if (filters.current.get(id) === serialized) return;
             const { diagram } = await read(id);
             await write(diagram, filter);
+            filters.current.set(id, serialized);
         };
         const edit = <T,>(
             id: string,
