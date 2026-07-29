@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n';
 import {
     AccountPanel,
@@ -100,9 +100,11 @@ describe('passkeyOptionsError', () => {
         expect(
             await screen.findByText(
                 (_, element) =>
-                    element?.textContent?.includes(
-                        formatCredentialTimestamp(registeredAt)
-                    ) && element?.tagName === 'P',
+                    Boolean(
+                        element?.textContent?.includes(
+                            formatCredentialTimestamp(registeredAt)
+                        ) && element?.tagName === 'P'
+                    ),
                 { selector: 'p' }
             )
         ).toHaveTextContent(formatCredentialTimestamp(lastUsedAt));
