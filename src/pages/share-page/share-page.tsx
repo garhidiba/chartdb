@@ -4,6 +4,8 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { ThemeProvider } from '@/context/theme-context/theme-provider';
 import { LocalConfigProvider } from '@/context/local-config-context/local-config-provider';
 import { ChartDBProvider } from '@/context/chartdb-context/chartdb-provider';
+import { DiffProvider } from '@/context/diff-context/diff-provider';
+import { RedoUndoStackProvider } from '@/context/history-context/redo-undo-stack-provider';
 import { Canvas } from '@/pages/editor-page/canvas/canvas';
 import { Spinner } from '@/components/spinner/spinner';
 import type { Diagram } from '@/lib/domain/diagram';
@@ -62,7 +64,11 @@ export const SharePage = () => (
     <LocalConfigProvider>
         <ThemeProvider>
             <ReactFlowProvider>
-                <SharePageContent />
+                <RedoUndoStackProvider>
+                    <DiffProvider>
+                        <SharePageContent />
+                    </DiffProvider>
+                </RedoUndoStackProvider>
             </ReactFlowProvider>
         </ThemeProvider>
     </LocalConfigProvider>
