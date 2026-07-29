@@ -92,38 +92,31 @@ chartdb.user_settings
 
 ## 3. 실행 순서
 
-각 슬라이스는 현재 인증·데이터 경계를 한 번만 바꾸도록 작게 유지한다. 병렬화는 S01 완료 후 S02와 S03까지만 허용하며, S04부터는 API 계약이 고정된 뒤 진행한다.
+큰 실행 순서는 두 단계다. 1단계 로그인 서비스가 검증·배포된 뒤에만 2단계 ChartDB 서비스 API를 시작한다. 각 단계 안의 슬라이스는 현재 인증·데이터 경계를 한 번만 바꾸도록 작게 유지한다.
+
+| 단계 | 목표 | 포함 슬라이스 | 종료 조건 |
+| --- | --- | --- | --- |
+| 1단계 | 로그인 서비스 | S01, S03, S06 | 이메일/비밀번호·패스키 로그인과 로그아웃, 모든 앱 경로 보호가 운영 origin에서 통과 |
+| 2단계 | ChartDB 서비스 API | SQL 적용, S02, S04, S05 | 계정별 서버 저장·복원·로컬 데이터 명시적 가져오기가 통합 검증 통과 |
+
+### 1단계 — 로그인 서비스
 
 ### S01 — 운영 계약과 기반 설정
 
-- 범위: `chartdb` 서비스 토큰 등록, 배포 origin·TLS·프록시 방식 확정, Rust CORS 보정, `chartdb` PostgreSQL 스키마 SQL 적용.
-- 소유 경로: Rust의 `src/entity/common/token.rs`, 인증 설정, `src/config/cors.rs`, `sql/`의 새 ChartDB DDL 및 운영 문서.
+- 범위: `chartdb` 서비스 토큰 등록, 배포 origin·TLS·프록시 방식 확정, Rust CORS 보정.
+- 소유 경로: Rust의 `src/entity/common/token.rs`, 인증 설정, `src/config/cors.rs`, 운영 문서.
 - 비범위: ChartDB CRUD와 프론트 화면.
 - 구현 절차:
   1. `TokenService`에 `Chartdb`를 추가하고 공통 로그인·패스키가 `service=chartdb` JWT를 발급하는지 확인한다.
   2. 실제 HTTPS origin을 WebAuthn 설정에 넣고, `rp_id`가 effective domain과 일치하는지 확인한다.
   3. 같은 origin 프록시가 아니면 ChartDB production/development origin만 CORS allowlist에 넣고 Bearer 헤더를 허용한다.
-  4. 완료된 `sql/chartdb.sql`을 운영 DB에 적용한다. 이 SQL은 `chartdb.diagrams`, `chartdb.user_settings`, 소유자 조회 인덱스와 재실행 가능한 `updated_at` 트리거를 만든다.
-- 검증: `cargo check`; 로그인과 패스키 로그인으로 `service=chartdb` JWT 확인; 다른 origin은 CORS 거부; 운영 DB에서 DDL 재실행 가능 확인.
-- 커밋 조건: 서비스 claim, CORS 정책, 적용 가능한 SQL, 운영 환경 변수 문서가 함께 검토 가능할 것.
-
-### S02 — Rust ChartDB 개인 API
-
-- 범위: `src/router/api/v1/chartdb/`, controller/service/repository/entity/request/response DTO, OpenAPI 등록.
-- 선행 조건: S01.
-- 비범위: 프론트 저장소 교체와 로컬 데이터 가져오기 UI.
-- 구현 절차:
-  1. Sardi의 private route 패턴처럼 `jwt_auth + Extension(TokenService::Chartdb)` 경계를 만든다.
-  2. 저장·조회·삭제마다 JWT claim의 `sub/user_id`만 repository에 넘긴다.
-  3. 요청 JSON 크기 제한, schema validation, 소유자 없는 `404`, 동시 수정 `409`을 명시한다.
-  4. controller에 `utoipa` 메타데이터를 붙이고 `src/config/openapi.rs`에 등록한다.
-- 검증: `cargo test`의 새 repository/service/controller 경계 테스트, OpenAPI JSON에 경로 존재, 사용자 A 토큰으로 B의 id를 `404` 처리하는 통합 테스트.
-- 커밋 조건: 인증 우회 없이 목록·생성·조회·저장·삭제·설정 API가 검증될 것.
+- 검증: `cargo check`; 로그인과 패스키 로그인으로 `service=chartdb` JWT 확인; 다른 origin은 CORS 거부.
+- 커밋 조건: 서비스 claim, CORS 정책, 운영 환경 변수 문서가 함께 검토 가능할 것.
 
 ### S03 — ChartDB 인증 셸
 
 - 범위: Vite 환경 변수, API 프록시 또는 API client, `/login`, 패스키 로그인, 로그아웃, 보호 라우트와 부트스트랩 로딩 화면.
-- 선행 조건: S01. S02와 병렬로 API client 타입·요청 형식·mock 계약 테스트까지만 진행하며, 실제 ChartDB 데이터 호출은 S02 OpenAPI·인증 계약 확정 후 연결한다.
+- 선행 조건: S01. 1단계에서는 로그인 API만 연결하며, ChartDB 데이터 API client 타입·요청 형식·mock 계약 테스트는 2단계 S02 시작 후 진행한다.
 - 소유 경로: ChartDB `src/router.tsx`, 새 `src/features/auth/` 또는 기존 `src/lib/`의 작은 인증 모듈, `src/app.tsx`, 배포 프록시 설정·`.env.example`·README.
 - 비범위: 패스키 등록/자격증명 관리 화면. 이는 첫 로그인 뒤 계정 설정에서 nyaa 구현을 재사용하는 후속 슬라이스다.
 - 구현 절차:
@@ -132,7 +125,7 @@ chartdb.user_settings
   3. 이메일/비밀번호와 패스키 option/finish를 `service=chartdb`로 호출한다.
   4. 만료·401은 쿠키 삭제 후 `/login?returnTo=...`로 이동한다. JWT를 `localStorage`에 저장하지 않는다.
 - 검증: 비로그인 상태에서 `/`, `/diagrams/:id`, `/examples`, `/templates/*` 직접 접근이 로그인으로 이동; 로그인·패스키 성공 후 원래 주소 복귀; 로그아웃 후 뒤로가기로 데이터 재노출되지 않음.
-- 커밋 조건: 인증 전 데이터 요청이 발생하지 않고, mock 계약이 API 명세와 일치할 것. 실제 API 연결 검수는 S02와 함께 수행한다.
+- 커밋 조건: 인증 전 데이터 요청이 발생하지 않고, 공통 로그인 API로 로그인할 수 있을 것.
 
 ### S04 — 서버 저장소 어댑터 전환
 
@@ -172,6 +165,23 @@ chartdb.user_settings
 - 검증: 패스키 등록→로그아웃→패스키 로그인; credential 삭제 후 로그인 불가; `localhost`/`127.0.0.1` mismatch 실패가 원인 메시지로 보임; `npm run build`, `cargo check`, 문서의 신규 환경 설정으로 배포 smoke test.
 - 커밋 조건: 인증·권한·데이터 격리·복구 경로의 운영자가 문서만으로 검증 가능할 것.
 
+### 2단계 — ChartDB 서비스 API
+
+2단계를 시작하기 전에 `/Users/yuseungcheol/Desktop/project/synol-server/synol-backend-rust/sql/chartdb.sql`을 운영 DB에 적용하고 재실행한다. 이 SQL은 `chartdb.diagrams`, `chartdb.user_settings`, 소유자 조회 인덱스와 `updated_at` 트리거를 만든다.
+
+### S02 — Rust ChartDB 개인 API
+
+- 범위: `src/router/api/v1/chartdb/`, controller/service/repository/entity/request/response DTO, OpenAPI 등록.
+- 선행 조건: 1단계 완료 및 `sql/chartdb.sql` 적용.
+- 비범위: 프론트 저장소 교체와 로컬 데이터 가져오기 UI.
+- 구현 절차:
+  1. Sardi의 private route 패턴처럼 `jwt_auth + Extension(TokenService::Chartdb)` 경계를 만든다.
+  2. 저장·조회·삭제마다 JWT claim의 `user_id`만 repository에 넘긴다.
+  3. 요청 JSON 크기 제한, schema validation, 소유자 없는 `404`, 동시 수정 `409`을 명시한다.
+  4. controller에 `utoipa` 메타데이터를 붙이고 `src/config/openapi.rs`에 등록한다.
+- 검증: `cargo test`의 새 repository/service/controller 경계 테스트, OpenAPI JSON에 경로 존재, 사용자 A 토큰으로 B의 id를 `404` 처리하는 통합 테스트.
+- 커밋 조건: 인증 우회 없이 목록·생성·조회·저장·삭제·설정 API가 검증될 것.
+
 ## 4. 통합 검증과 릴리스 게이트
 
 릴리스 전 별도의 검증자가 다음을 수행한다.
@@ -200,4 +210,4 @@ chartdb.user_settings
 
 - 상태: `sql_ready_for_application`
 - 완료: 현행 프론트 저장 경계, nyaa 인증 패턴, Rust 공통 인증·WebAuthn·라우팅·CORS 제약 확인, API 계약 초안·계획 작성, 선행 DB 스키마 SQL 작성.
-- 다음 작업: `sql/chartdb.sql`을 운영 DB에 적용하고 S01의 운영 도메인·프록시 방식을 확정한다. 이후 S02와 S03은 API 명세를 기준으로 병렬 진행한다.
+- 다음 작업: 1단계 S01의 운영 도메인·프록시 방식을 확정하고 S03·S06까지 로그인 서비스를 완료한다. 이후 `sql/chartdb.sql`을 적용한 뒤 2단계 S02를 시작한다.
