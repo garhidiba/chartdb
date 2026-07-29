@@ -1,8 +1,14 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { AuthProvider, LoginPage, passkeyOptionsError } from '../auth';
+import '../i18n/i18n';
+import {
+    AccountPanel,
+    AuthProvider,
+    LoginPage,
+    passkeyOptionsError,
+} from '../auth';
 
 describe('passkeyOptionsError', () => {
     it('explains when no passkey is registered', () => {
@@ -46,5 +52,58 @@ describe('passkeyOptionsError', () => {
                 expect.any(Object)
             )
         );
+    });
+
+    it('shows passkey registration and last-used timestamps', async () => {
+        const registeredAt = '2026-07-30T12:00:00Z';
+        const lastUsedAt = '2026-07-30T13:00:00Z';
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((url: string) => {
+                if (url.endsWith('/auth/session')) {
+                    return Promise.resolve(
+                        new Response(
+                            JSON.stringify({
+                                user_id: 'user',
+                                service: 'chartdb',
+                            }),
+                            { headers: { 'Content-Type': 'application/json' } }
+                        )
+                    );
+                }
+                return Promise.resolve(
+                    new Response(
+                        JSON.stringify({
+                            items: [
+                                {
+                                    id: 'credential',
+                                    created_at: registeredAt,
+                                    last_used_at: lastUsedAt,
+                                },
+                            ],
+                        }),
+                        { headers: { 'Content-Type': 'application/json' } }
+                    )
+                );
+            })
+        );
+
+        render(
+            <MemoryRouter>
+                <AuthProvider>
+                    <AccountPanel />
+                </AuthProvider>
+            </MemoryRouter>
+        );
+
+        expect(
+            await screen.findByText(
+                (_, element) =>
+                    element?.textContent?.includes(
+                        new Date(registeredAt).toLocaleString()
+                    ) && element?.tagName === 'P',
+                { selector: 'p' }
+            )
+        ).toHaveTextContent(new Date(lastUsedAt).toLocaleString());
     });
 });
