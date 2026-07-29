@@ -9,6 +9,10 @@
 </h1>
 
 <p align="center">
+  <b>English</b> · <a href="./README.ko.md">한국어</a>
+</p>
+
+<p align="center">
   <b>Open-source database diagrams editor</b> <br />
   <b>Private, account-backed database diagrams.</b> <br />
 </p>
