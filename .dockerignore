@@ -43,3 +43,4 @@ spec/
 
 # Ignore coverage output
 coverage
+.omx/
