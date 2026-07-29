@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
     Sidebar,
     SidebarContent,
@@ -17,6 +17,7 @@ import {
     Plus,
     FolderOpen,
     CodeXml,
+    Share2,
 } from 'lucide-react';
 import { Table, Workflow } from 'lucide-react';
 import { useLayout } from '@/hooks/use-layout';
@@ -30,6 +31,7 @@ import { useChartDB } from '@/hooks/use-chartdb';
 import { supportsCustomTypes } from '@/lib/domain/database-capabilities';
 import { useDialog } from '@/hooks/use-dialog';
 import { Separator } from '@/components/separator/separator';
+import { DiagramShareDialog } from './diagram-share-dialog';
 
 export interface SidebarItem {
     title: string;
@@ -51,8 +53,9 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
     const { t } = useTranslation();
     const { isMd: isDesktop } = useBreakpoint('md');
     const { effectiveTheme } = useTheme();
-    const { databaseType } = useChartDB();
+    const { databaseType, diagramId } = useChartDB();
     const { openCreateDiagramDialog, openOpenDiagramDialog } = useDialog();
+    const [shareDialogOpen, setShareDialogOpen] = useState(false);
 
     const diagramItems: SidebarItem[] = useMemo(
         () => [
@@ -70,6 +73,12 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                 onClick: () => {
                     openOpenDiagramDialog();
                 },
+                active: false,
+            },
+            {
+                title: t('editor_sidebar.share'),
+                icon: Share2,
+                onClick: () => setShareDialogOpen(true),
                 active: false,
             },
         ],
@@ -274,6 +283,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                     ))}
                 </SidebarMenu>
             </SidebarFooter>
+            <DiagramShareDialog
+                diagramId={diagramId}
+                open={shareDialogOpen}
+                onOpenChange={setShareDialogOpen}
+            />
         </Sidebar>
     );
 };

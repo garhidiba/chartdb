@@ -44,7 +44,6 @@ export const Menu: React.FC<MenuProps> = () => {
         deleteDiagram,
         updateDiagramUpdatedAt,
         databaseType,
-        diagramId,
     } = useChartDB();
     const {
         openCreateDiagramDialog,
@@ -115,51 +114,6 @@ export const Menu: React.FC<MenuProps> = () => {
     const openJoinDiscord = useCallback(() => {
         window.open('https://discord.gg/QeFwyWSKwC', '_blank');
     }, []);
-
-    const createShare = useCallback(
-        async (expiresInDays: number | null) => {
-            const response = await fetch(
-                `/api/v1/chartdb/private/diagrams/${diagramId}/shares`,
-                {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ expires_in_days: expiresInDays }),
-                }
-            );
-            const share = (await response.json().catch(() => null)) as {
-                token?: string;
-                message?: string;
-            } | null;
-            if (!response.ok || !share?.token)
-                return window.alert(
-                    share?.message ?? '공유 링크를 만들지 못했습니다.'
-                );
-            const url = `${window.location.origin}/share/${share.token}`;
-            await navigator.clipboard?.writeText(url);
-            window.alert(`공유 링크가 복사되었습니다.\n${url}`);
-        },
-        [diagramId]
-    );
-
-    const revokeShares = useCallback(async () => {
-        const response = await fetch(
-            `/api/v1/chartdb/private/diagrams/${diagramId}/shares`,
-            { credentials: 'include' }
-        );
-        const shares = (await response.json().catch(() => [])) as Array<{
-            id: string;
-        }>;
-        await Promise.all(
-            shares.map(({ id }) =>
-                fetch(
-                    `/api/v1/chartdb/private/diagrams/${diagramId}/shares/${id}`,
-                    { method: 'DELETE', credentials: 'include' }
-                )
-            )
-        );
-        window.alert('모든 공유 링크를 취소했습니다.');
-    }, [diagramId]);
 
     const exportSQL = useCallback(
         (databaseType: DatabaseType) => {
@@ -259,30 +213,6 @@ export const Menu: React.FC<MenuProps> = () => {
                                 }
                             >
                                 DBML
-                            </MenubarItem>
-                        </MenubarSubContent>
-                    </MenubarSub>
-                    <MenubarSub>
-                        <MenubarSubTrigger>공유 링크</MenubarSubTrigger>
-                        <MenubarSubContent>
-                            <MenubarItem onClick={() => void createShare(1)}>
-                                1일
-                            </MenubarItem>
-                            <MenubarItem onClick={() => void createShare(7)}>
-                                7일
-                            </MenubarItem>
-                            <MenubarItem onClick={() => void createShare(15)}>
-                                15일
-                            </MenubarItem>
-                            <MenubarItem onClick={() => void createShare(30)}>
-                                30일
-                            </MenubarItem>
-                            <MenubarItem onClick={() => void createShare(null)}>
-                                무제한
-                            </MenubarItem>
-                            <MenubarSeparator />
-                            <MenubarItem onClick={() => void revokeShares()}>
-                                모든 공유 링크 취소
                             </MenubarItem>
                         </MenubarSubContent>
                     </MenubarSub>
