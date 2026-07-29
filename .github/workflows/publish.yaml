@@ -2,8 +2,8 @@ name: Docker Image CI
 
 on:
   push:
-    branches:
-      - "release/*"
+    tags:
+      - "v*"
 
 jobs:
   build:
@@ -15,7 +15,7 @@ jobs:
 
       - name: Set VERSION env
         run: |
-          VERSION="${GITHUB_REF_NAME#release/}"
+          VERSION="${GITHUB_REF_NAME#v}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Set up Docker Buildx
@@ -36,8 +36,8 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
-            ${{ secrets.HARBOR_REGISTRY }}/nyaa/${{ github.event.repository.name }}:v${{ env.VERSION }}
-            ${{ secrets.HARBOR_REGISTRY }}/nyaa/${{ github.event.repository.name }}:latest
+            ${{ secrets.HARBOR_REGISTRY }}/chartdb/${{ github.event.repository.name }}:v${{ env.VERSION }}
+            ${{ secrets.HARBOR_REGISTRY }}/chartdb/${{ github.event.repository.name }}:latest
 
   deploy:
     runs-on: ubuntu-latest
