@@ -86,88 +86,103 @@ export const RequireAuth = () => {
 };
 
 export const LoginPage = () => {
-    const { session, refresh } = useAuth();
+    const { session, loading, refresh } = useAuth();
     const navigate = useNavigate();
     const [error, setError] = useState('');
-    const passkeyLogin = async () => {
-        if (!('PublicKeyCredential' in window) || !navigator.credentials) {
-            return setError('이 브라우저에서는 패스키를 지원하지 않습니다.');
-        }
-        setError('');
-        try {
-            const optionsResponse = await fetch(
-                '/api/v1/common/webauthn/auth/options',
-                {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ service: 'chartdb' }),
+    const passkeyLogin = useCallback(
+        async (silent = false) => {
+            if (!('PublicKeyCredential' in window) || !navigator.credentials) {
+                if (!silent)
+                    setError('이 브라우저에서는 패스키를 지원하지 않습니다.');
+                return;
+            }
+            if (!silent) setError('');
+            try {
+                const optionsResponse = await fetch(
+                    '/api/v1/common/webauthn/auth/options',
+                    {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ service: 'chartdb' }),
+                    }
+                );
+                const options = await optionsResponse.json();
+                const publicKey =
+                    options.public_key?.publicKey ?? options.public_key;
+                if (!optionsResponse.ok || !publicKey?.challenge) {
+                    throw new Error(passkeyOptionsError(options));
                 }
-            );
-            const options = await optionsResponse.json();
-            const publicKey =
-                options.public_key?.publicKey ?? options.public_key;
-            if (!optionsResponse.ok || !publicKey?.challenge) {
-                throw new Error(passkeyOptionsError(options));
-            }
-            const credential = (await navigator.credentials.get({
-                publicKey: {
-                    ...publicKey,
-                    challenge: decodeBase64Url(publicKey.challenge),
-                    allowCredentials: publicKey.allowCredentials?.map(
-                        (item: {
-                            id: string;
-                            transports?: AuthenticatorTransport[];
-                        }) => ({
-                            ...item,
-                            id: decodeBase64Url(item.id),
-                        })
-                    ),
-                },
-            })) as PublicKeyCredential | null;
-            if (!credential) throw new Error('패스키 로그인이 취소되었습니다.');
-            const assertion =
-                credential.response as AuthenticatorAssertionResponse;
-            const finish = await fetch('/api/v1/common/webauthn/auth/finish', {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: 'chartdb',
-                    challenge_id: options.challenge_id,
-                    credential: {
-                        id: credential.id,
-                        rawId: encodeBase64Url(credential.rawId),
-                        type: credential.type,
-                        response: {
-                            authenticatorData: encodeBase64Url(
-                                assertion.authenticatorData
-                            ),
-                            clientDataJSON: encodeBase64Url(
-                                assertion.clientDataJSON
-                            ),
-                            signature: encodeBase64Url(assertion.signature),
-                            userHandle: assertion.userHandle
-                                ? encodeBase64Url(assertion.userHandle)
-                                : null,
-                        },
-                        clientExtensionResults:
-                            credential.getClientExtensionResults(),
+                const credential = (await navigator.credentials.get({
+                    publicKey: {
+                        ...publicKey,
+                        challenge: decodeBase64Url(publicKey.challenge),
+                        allowCredentials: publicKey.allowCredentials?.map(
+                            (item: {
+                                id: string;
+                                transports?: AuthenticatorTransport[];
+                            }) => ({
+                                ...item,
+                                id: decodeBase64Url(item.id),
+                            })
+                        ),
                     },
-                }),
-            });
-            if (!finish.ok || !(await refresh())) {
-                throw new Error('패스키 로그인에 실패했습니다.');
+                })) as PublicKeyCredential | null;
+                if (!credential)
+                    throw new Error('패스키 로그인이 취소되었습니다.');
+                const assertion =
+                    credential.response as AuthenticatorAssertionResponse;
+                const finish = await fetch(
+                    '/api/v1/common/webauthn/auth/finish',
+                    {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            service: 'chartdb',
+                            challenge_id: options.challenge_id,
+                            credential: {
+                                id: credential.id,
+                                rawId: encodeBase64Url(credential.rawId),
+                                type: credential.type,
+                                response: {
+                                    authenticatorData: encodeBase64Url(
+                                        assertion.authenticatorData
+                                    ),
+                                    clientDataJSON: encodeBase64Url(
+                                        assertion.clientDataJSON
+                                    ),
+                                    signature: encodeBase64Url(
+                                        assertion.signature
+                                    ),
+                                    userHandle: assertion.userHandle
+                                        ? encodeBase64Url(assertion.userHandle)
+                                        : null,
+                                },
+                                clientExtensionResults:
+                                    credential.getClientExtensionResults(),
+                            },
+                        }),
+                    }
+                );
+                if (!finish.ok || !(await refresh())) {
+                    throw new Error('패스키 로그인에 실패했습니다.');
+                }
+                navigate('/', { replace: true });
+            } catch (cause) {
+                if (!silent)
+                    setError(
+                        cause instanceof Error
+                            ? cause.message
+                            : '패스키 로그인에 실패했습니다.'
+                    );
             }
-            navigate('/', { replace: true });
-        } catch (cause) {
-            setError(
-                cause instanceof Error
-                    ? cause.message
-                    : '패스키 로그인에 실패했습니다.'
-            );
-        }
-    };
+        },
+        [navigate, refresh]
+    );
+    useEffect(() => {
+        if (!loading && !session) void passkeyLogin(true);
+    }, [loading, passkeyLogin, session]);
     const login = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError('');
@@ -214,7 +229,7 @@ export const LoginPage = () => {
                 <button
                     className="h-10 rounded border"
                     type="button"
-                    onClick={passkeyLogin}
+                    onClick={() => void passkeyLogin()}
                 >
                     패스키로 로그인
                 </button>
