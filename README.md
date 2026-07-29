@@ -10,7 +10,7 @@
 
 <p align="center">
   <b>Open-source database diagrams editor</b> <br />
-  <b>No installations • No Database password required.</b> <br />
+  <b>Private, account-backed database diagrams.</b> <br />
 </p>
 
 <h3 align="center">
@@ -45,7 +45,7 @@
 ### 🎉 ChartDB
 
 ChartDB is a powerful, web-based database diagramming editor.
-Instantly visualize your database schema with a single **"Smart Query."** Customize diagrams, export SQL scripts, and access all features—no account required. Experience seamless database design here.
+Instantly visualize your database schema with a single **"Smart Query."** Customize diagrams, export SQL scripts, and keep every diagram in the signed-in account that owns it.
 
 **What it does**:
 
@@ -56,6 +56,17 @@ Instantly visualize your database schema with a single **"Smart Query."** Custom
   Our AI-driven export feature allows you to generate the DDL script in the dialect of your choice. Whether you're migrating from MySQL to PostgreSQL or from SQLite to MariaDB, ChartDB simplifies the process by providing the necessary scripts tailored to your target database.
 - **Interactive Editing**
   Fine-tune your database schema using our intuitive editor. Easily make adjustments or annotations to better visualize complex structures.
+
+### Private account and backend integration
+
+This deployment is a closed service. All application routes require a ChartDB account session.
+
+- **Account login and passkeys**: Sign in with email/password or WebAuthn passkeys. The account menu supports password changes, passkey registration, labels, and removal.
+- **Per-account diagrams**: Diagram metadata, tables, relationships, dependencies, areas, custom types, notes, filters, and settings are stored through `synol-backend-rust` and scoped to the authenticated user.
+- **Normalized diagram storage**: Diagram child entities are saved individually, so editing a table or relationship does not rewrite the entire diagram document.
+- **Local development proxy**: Set `CHARTDB_BACKEND_URL` to route Vite's `/api` proxy to the backend. This is a server-only setting and must not use the `VITE_` prefix.
+
+The backend must be configured with the `chartdb` service, the ChartDB origin in its CORS and WebAuthn allowed-origin settings, and the SQL schema in `synol-backend-rust/sql/chartdb.sql` applied before use.
 
 ### Status
 
@@ -75,10 +86,11 @@ ChartDB is currently in Public Beta. Star and watch this repository to get notif
 
 Use the [cloud version](https://app.chartdb.io?ref=github_readme_2) or deploy locally:
 
-### How To Use
+### Local development
 
 ```bash
 npm install
+CHARTDB_BACKEND_URL=http://localhost:8080 \
 npm run dev
 ```
 
@@ -89,43 +101,36 @@ npm install
 npm run build
 ```
 
-Or like this if you want to have AI capabilities:
-
-```bash
-npm install
-VITE_OPENAI_API_KEY=<YOUR_OPEN_AI_KEY> npm run build
-```
-
 ### Run the Docker Container
 
 ```bash
-docker run -e OPENAI_API_KEY=<YOUR_OPEN_AI_KEY> -p 8080:80 ghcr.io/chartdb/chartdb:latest
+docker run \
+  -e BACKEND_URL=http://host.docker.internal:8080 \
+  -e OPENAI_API_KEY=<YOUR_OPEN_AI_KEY> \
+  -p 8080:80 chartdb
 ```
 
 #### Build and Run locally
 
 ```bash
 docker build -t chartdb .
-docker run -e OPENAI_API_KEY=<YOUR_OPEN_AI_KEY> -p 8080:80 chartdb
+docker run \
+  -e BACKEND_URL=http://host.docker.internal:8080 \
+  -e OPENAI_API_KEY=<YOUR_OPEN_AI_KEY> \
+  -p 8080:80 chartdb
 ```
 
 #### Using Custom Inference Server
 
 ```bash
-# Build
-docker build \
-  --build-arg VITE_OPENAI_API_ENDPOINT=<YOUR_ENDPOINT> \
-  --build-arg VITE_LLM_MODEL_NAME=<YOUR_MODEL_NAME> \
-  -t chartdb .
-
-# Run
 docker run \
+  -e BACKEND_URL=http://host.docker.internal:8080 \
   -e OPENAI_API_ENDPOINT=<YOUR_ENDPOINT> \
   -e LLM_MODEL_NAME=<YOUR_MODEL_NAME> \
   -p 8080:80 chartdb
 ```
 
-> **Privacy Note:** ChartDB includes privacy-focused analytics via Fathom Analytics. You can disable this by adding `-e DISABLE_ANALYTICS=true` to the run command or `--build-arg VITE_DISABLE_ANALYTICS=true` when building.
+> **Privacy Note:** ChartDB includes privacy-focused analytics via Fathom Analytics. Disable it with `-e DISABLE_ANALYTICS=true` at runtime.
 
 > **Note:** You must configure either Option 1 (OpenAI API key) OR Option 2 (Custom endpoint and model name) for AI capabilities to work. Do not mix the two options.
 
