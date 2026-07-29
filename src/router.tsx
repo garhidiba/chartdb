@@ -145,5 +145,12 @@ const protectedRoutes: RouteObject[] = [
 
 export const router = createBrowserRouter([
     { path: 'login', element: <LoginPage /> },
+    {
+        path: 'share/:token',
+        async lazy() {
+            const { SharePage } = await import('./pages/share-page/share-page');
+            return { element: <SharePage /> };
+        },
+    },
     { element: <RequireAuth />, children: protectedRoutes },
 ]);
