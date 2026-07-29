@@ -71,16 +71,48 @@ const withoutEntities = (
     return result;
 };
 
+const entityKinds: Partial<Record<keyof Diagram, string>> = {
+    tables: 'tables',
+    relationships: 'relationships',
+    dependencies: 'dependencies',
+    areas: 'areas',
+    customTypes: 'custom-types',
+    notes: 'notes',
+};
+
 export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
     children,
 }) => {
     const versions = useRef(new Map<string, string>());
     const filters = useRef(new Map<string, string>());
+    const documents = useRef(
+        new Map<string, { diagram: Diagram; filter: DiagramFilter }>()
+    );
+    const writes = useRef(new Map<string, Promise<void>>());
+    const serialize = useCallback(<T,>(id: string, task: () => Promise<T>) => {
+        const previous = writes.current.get(id) ?? Promise.resolve();
+        const next = previous.then(task, task);
+        writes.current.set(
+            id,
+            next.then(
+                () => undefined,
+                () => undefined
+            )
+        );
+        return next;
+    }, []);
     const read = useCallback(async (id: string) => {
+        const cached = documents.current.get(id);
+        if (cached) return cached;
         const stored = await api<StoredDiagram>(`/diagrams/${id}`);
         versions.current.set(id, stored.updated_at);
         filters.current.set(id, JSON.stringify(stored.filter));
-        return { diagram: reviveDates(stored.document), filter: stored.filter };
+        const value = {
+            diagram: reviveDates(stored.document),
+            filter: stored.filter,
+        };
+        documents.current.set(id, value);
+        return value;
     }, []);
     const write = useCallback(
         async (diagram: Diagram, filter: DiagramFilter = {}) => {
@@ -99,17 +131,21 @@ export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
                       body: JSON.stringify({ document: diagram, filter }),
                   });
             versions.current.set(stored.id, stored.updated_at);
-            return reviveDates(stored.document);
+            const next = { diagram: reviveDates(stored.document), filter };
+            documents.current.set(stored.id, next);
+            return next.diagram;
         },
         []
     );
     const mutate = useCallback(
         async (id: string, fn: (diagram: Diagram) => void) => {
-            const { diagram, filter } = await read(id);
-            fn(diagram);
-            return write(diagram, filter);
+            return serialize(id, async () => {
+                const { diagram, filter } = await read(id);
+                fn(diagram);
+                return write(diagram, filter);
+            });
         },
-        [read, write]
+        [read, serialize, write]
     );
 
     const value = useMemo<StorageContext>(() => {
@@ -161,24 +197,68 @@ export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
                 return undefined;
             }
         };
-        const getFilter = async (id: string) => (await read(id)).filter;
+        const getFilter = async (id: string) =>
+            api<DiagramFilter>(`/diagrams/${id}/filter`);
         const setFilter = async (id: string, filter: DiagramFilter) => {
-            const serialized = JSON.stringify(filter);
-            if (filters.current.get(id) === serialized) return;
-            const { diagram } = await read(id);
-            await write(diagram, filter);
-            filters.current.set(id, serialized);
+            return serialize(id, async () => {
+                const serialized = JSON.stringify(filter);
+                if (filters.current.get(id) === serialized) return;
+                await api(`/diagrams/${id}/filter`, {
+                    method: 'PUT',
+                    body: serialized,
+                });
+                filters.current.set(id, serialized);
+                const cached = documents.current.get(id);
+                if (cached) cached.filter = filter;
+            });
         };
         const edit = <T,>(
             id: string,
             key: keyof Diagram,
             fn: (items: T[]) => T[]
-        ) =>
-            mutate(id, (diagram) => {
-                (diagram[key] as T[] | undefined) = fn(
-                    (diagram[key] as T[] | undefined) ?? []
+        ) => {
+            const kind = entityKinds[key];
+            if (!kind) return Promise.resolve();
+            return serialize(id, async () => {
+                const { diagram } = await read(id);
+                const previous = (diagram[key] as T[] | undefined) ?? [];
+                const next = fn(previous);
+                const previousById = new Map(
+                    (previous as Array<T & { id: string }>).map((item) => [
+                        item.id,
+                        item,
+                    ])
                 );
-            }).then(() => undefined);
+                const nextById = new Map(
+                    (next as Array<T & { id: string }>).map((item) => [
+                        item.id,
+                        item,
+                    ])
+                );
+                await Promise.all([
+                    ...Array.from(nextById.values())
+                        .filter(
+                            (item) =>
+                                JSON.stringify(previousById.get(item.id)) !==
+                                JSON.stringify(item)
+                        )
+                        .map((item) =>
+                            api(`/diagrams/${id}/entities/${kind}/${item.id}`, {
+                                method: 'PUT',
+                                body: JSON.stringify({ payload: item }),
+                            })
+                        ),
+                    ...Array.from(previousById.keys())
+                        .filter((itemId) => !nextById.has(itemId))
+                        .map((itemId) =>
+                            api(`/diagrams/${id}/entities/${kind}/${itemId}`, {
+                                method: 'DELETE',
+                            })
+                        ),
+                ]);
+                (diagram[key] as T[] | undefined) = next;
+            });
+        };
         return {
             getConfig,
             updateConfig,
@@ -191,6 +271,8 @@ export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
             listDiagrams,
             getDiagram,
             updateDiagram: async ({ id, attributes }) => {
+                if (Object.keys(attributes).every((key) => key === 'updatedAt'))
+                    return;
                 await mutate(id, (diagram) =>
                     Object.assign(diagram, attributes)
                 );
@@ -198,6 +280,7 @@ export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
             deleteDiagram: async (id) => {
                 await api(`/diagrams/${id}`, { method: 'DELETE' });
                 versions.current.delete(id);
+                documents.current.delete(id);
             },
             addTable: ({ diagramId, table }) =>
                 edit<DBTable>(diagramId, 'tables', (items) => [
@@ -333,7 +416,7 @@ export const ServerStorageProvider: React.FC<React.PropsWithChildren> = ({
                     );
             });
         }
-    }, [mutate, read, write]);
+    }, [mutate, read, serialize, write]);
     return (
         <storageContext.Provider value={value}>
             {children}
