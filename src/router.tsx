@@ -1,11 +1,13 @@
 import React from 'react';
 import type { RouteObject } from 'react-router-dom';
 import { createBrowserRouter } from 'react-router-dom';
+import { AccountPage, LoginPage, RequireAuth } from './auth';
 import type { TemplatePageLoaderData } from './pages/template-page/template-page';
 import type { TemplatesPageLoaderData } from './pages/templates-page/templates-page';
 import { getTemplatesAndAllTags } from './templates-data/template-utils';
 
-const routes: RouteObject[] = [
+const protectedRoutes: RouteObject[] = [
+    { path: 'account', element: <AccountPage /> },
     ...['', 'diagrams/:diagramId'].map((path) => ({
         path,
         async lazy() {
@@ -141,4 +143,7 @@ const routes: RouteObject[] = [
     },
 ];
 
-export const router = createBrowserRouter(routes);
+export const router = createBrowserRouter([
+    { path: 'login', element: <LoginPage /> },
+    { element: <RequireAuth />, children: protectedRoutes },
+]);

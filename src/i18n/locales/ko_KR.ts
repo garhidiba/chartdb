@@ -12,6 +12,7 @@ export const ko_KR: LanguageTranslation = {
             visuals: '시각화',
         },
         menu: {
+            account: { account: '계정', manage: '계정 관리' },
             actions: {
                 actions: '작업',
                 new: '새로 만들기...',
@@ -55,6 +56,30 @@ export const ko_KR: LanguageTranslation = {
                 docs_website: '선적 서류 비치',
                 join_discord: 'Discord 가입',
             },
+        },
+        account: {
+            title: '계정',
+            back: '돌아가기',
+            password: '비밀번호 변경',
+            current_password: '현재 비밀번호',
+            new_password: '새 비밀번호',
+            confirm_password: '새 비밀번호 확인',
+            change_password: '비밀번호 변경',
+            passkey: '패스키',
+            register_passkey: '이 기기에 패스키 등록',
+            logout: '로그아웃',
+            password_mismatch: '새 비밀번호가 일치하지 않습니다.',
+            password_updated: '비밀번호가 변경되었습니다.',
+            password_failed: '비밀번호 변경에 실패했습니다.',
+            passkey_registered: '패스키가 등록되었습니다.',
+            passkey_failed: '패스키 등록에 실패했습니다.',
+            passkey_alias: '패스키 별칭',
+            save: '저장',
+            delete: '삭제',
+            alias_saved: '패스키 별칭을 저장했습니다.',
+            alias_failed: '패스키 별칭을 저장하지 못했습니다.',
+            passkey_deleted: '패스키를 삭제했습니다.',
+            delete_confirm: '이 패스키를 삭제할까요?',
         },
 
         delete_diagram_alert: {

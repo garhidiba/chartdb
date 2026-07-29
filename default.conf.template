@@ -8,6 +8,12 @@ server {
 	    try_files  $uri $uri/ /index.html;
     }
 
+    location /api/ {
+        proxy_pass ${BACKEND_URL};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     location /config.js {
         default_type application/javascript;
         return 200 "window.env = {

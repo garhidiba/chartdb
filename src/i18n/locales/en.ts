@@ -12,6 +12,7 @@ export const en = {
             visuals: 'Visuals',
         },
         menu: {
+            account: { account: 'Account', manage: 'Manage account' },
             actions: {
                 actions: 'Actions',
                 new: 'New...',
@@ -54,6 +55,30 @@ export const en = {
                 docs_website: 'Docs',
                 join_discord: 'Join us on Discord',
             },
+        },
+        account: {
+            title: 'Account',
+            back: 'Back',
+            password: 'Change password',
+            current_password: 'Current password',
+            new_password: 'New password',
+            confirm_password: 'Confirm new password',
+            change_password: 'Change password',
+            passkey: 'Passkey',
+            register_passkey: 'Register passkey on this device',
+            logout: 'Log out',
+            password_mismatch: 'New passwords do not match.',
+            password_updated: 'Password updated.',
+            password_failed: 'Password change failed.',
+            passkey_registered: 'Passkey registered.',
+            passkey_failed: 'Passkey registration failed.',
+            passkey_alias: 'Passkey label',
+            save: 'Save',
+            delete: 'Delete',
+            alias_saved: 'Passkey label saved.',
+            alias_failed: 'Passkey label could not be saved.',
+            passkey_deleted: 'Passkey deleted.',
+            delete_confirm: 'Delete this passkey?',
         },
 
         delete_diagram_alert: {
