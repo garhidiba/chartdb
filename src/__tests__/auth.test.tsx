@@ -6,6 +6,7 @@ import '../i18n/i18n';
 import {
     AccountPanel,
     AuthProvider,
+    formatCredentialTimestamp,
     LoginPage,
     passkeyOptionsError,
 } from '../auth';
@@ -100,10 +101,10 @@ describe('passkeyOptionsError', () => {
             await screen.findByText(
                 (_, element) =>
                     element?.textContent?.includes(
-                        new Date(registeredAt).toLocaleString()
+                        formatCredentialTimestamp(registeredAt)
                     ) && element?.tagName === 'P',
                 { selector: 'p' }
             )
-        ).toHaveTextContent(new Date(lastUsedAt).toLocaleString());
+        ).toHaveTextContent(formatCredentialTimestamp(lastUsedAt));
     });
 });

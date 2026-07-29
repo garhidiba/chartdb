@@ -246,6 +246,12 @@ type Credential = {
     last_used_at?: string | null;
 };
 
+export const formatCredentialTimestamp = (value: string) =>
+    new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(new Date(value));
+
 export const AccountPanel = () => {
     const { logout } = useAuth();
     const { t } = useTranslation();
@@ -457,15 +463,15 @@ export const AccountPanel = () => {
                             />
                             <p className="w-full text-xs text-muted-foreground">
                                 {t('account.passkey_registered_at')}:{' '}
-                                {new Date(
+                                {formatCredentialTimestamp(
                                     credential.created_at
-                                ).toLocaleString()}
+                                )}
                                 {' · '}
                                 {t('account.passkey_last_used_at')}:{' '}
                                 {credential.last_used_at
-                                    ? new Date(
+                                    ? formatCredentialTimestamp(
                                           credential.last_used_at
-                                      ).toLocaleString()
+                                      )
                                     : t('account.passkey_never_used')}
                             </p>
                             <button
