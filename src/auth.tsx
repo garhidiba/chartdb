@@ -14,6 +14,7 @@ import {
     useSearchParams,
 } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { isGauthoryEnabled } from '@/lib/env';
 
 type Session = { user_id: string; service: string };
 type Auth = {
@@ -102,6 +103,10 @@ export const OAuthCallbackPage = () => {
     useEffect(() => {
         if (started.current) return;
         started.current = true;
+        if (!isGauthoryEnabled()) {
+            setError('Gauthory 로그인이 비활성화되어 있습니다.');
+            return;
+        }
         if (!code.current?.trim()) {
             setError('OAuth 로그인 콜백이 올바르지 않습니다.');
             return;
@@ -298,17 +303,19 @@ export const LoginPage = () => {
                 >
                     패스키로 로그인
                 </button>
-                <button
-                    className="h-10 rounded border"
-                    type="button"
-                    onClick={() =>
-                        window.location.assign(
-                            '/api/v1/common/auth/gauthory/chartdb/authorize'
-                        )
-                    }
-                >
-                    Gauthory로 로그인
-                </button>
+                {isGauthoryEnabled() && (
+                    <button
+                        className="h-10 rounded border"
+                        type="button"
+                        onClick={() =>
+                            window.location.assign(
+                                '/api/v1/common/auth/gauthory/chartdb/authorize'
+                            )
+                        }
+                    >
+                        Gauthory로 로그인
+                    </button>
+                )}
                 {error && <p role="alert">{error}</p>}
             </form>
         </main>

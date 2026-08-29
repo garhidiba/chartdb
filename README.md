@@ -69,6 +69,7 @@ This deployment is a closed service. All application routes require a ChartDB ac
 - **Per-account diagrams**: Diagram metadata, tables, relationships, dependencies, areas, custom types, notes, filters, and settings are stored through `synol-backend-rust` and scoped to the authenticated user.
 - **Normalized diagram storage**: Diagram child entities are saved individually, so editing a table or relationship does not rewrite the entire diagram document.
 - **Local development proxy**: Set `CHARTDB_BACKEND_URL` to route Vite's `/api` proxy to the backend. This is a server-only setting and must not use the `VITE_` prefix.
+- **Gauthory OAuth2**: Set `VITE_GAUTHORY_ENABLED=true` to enable the Gauthory login button and callback handoff API call. When unset or `false`, both are disabled; Synol DB remains authoritative for provider/service activation.
 
 The backend must be configured with the `chartdb` service, the ChartDB origin in its CORS and WebAuthn allowed-origin settings, and the SQL schema in `synol-backend-rust/sql/chartdb.sql` applied before use.
 

@@ -1,8 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n';
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 import {
     AccountPanel,
     AuthProvider,
@@ -113,7 +117,39 @@ describe('passkeyOptionsError', () => {
 });
 
 describe('OAuthCallbackPage', () => {
+    it('does not call the handoff API when Gauthory is disabled', async () => {
+        vi.stubEnv('VITE_GAUTHORY_ENABLED', 'false');
+        const requestedUrls: string[] = [];
+        const fetchMock = vi.fn((url: string) => {
+            requestedUrls.push(url);
+            return Promise.resolve(new Response(null, { status: 401 }));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        render(
+            <MemoryRouter
+                initialEntries={['/auth/gauthory/callback?code=handoff-code']}
+            >
+                <AuthProvider>
+                    <OAuthCallbackPage />
+                </AuthProvider>
+            </MemoryRouter>
+        );
+
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'Gauthory 로그인이 비활성화되어 있습니다.'
+            )
+        );
+        expect(
+            requestedUrls.some((url) =>
+                url.endsWith('/gauthory/chartdb/handoff')
+            )
+        ).toBe(false);
+    });
+
     it('consumes the handoff code and refreshes the session', async () => {
+        vi.stubEnv('VITE_GAUTHORY_ENABLED', 'true');
         let sessionChecks = 0;
         const fetchMock = vi.fn((url: string, init?: RequestInit) => {
             if (url.endsWith('/auth/session')) {
