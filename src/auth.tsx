@@ -4,9 +4,15 @@ import React, {
     useCallback,
     useContext,
     useEffect,
+    useRef,
     useState,
 } from 'react';
-import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import {
+    Navigate,
+    Outlet,
+    useNavigate,
+    useSearchParams,
+} from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 type Session = { user_id: string; service: string };
@@ -83,6 +89,65 @@ export const RequireAuth = () => {
     const { session, loading } = useAuth();
     if (loading) return null;
     return session ? <Outlet /> : <Navigate to="/login" replace />;
+};
+
+export const OAuthCallbackPage = () => {
+    const [searchParams] = useSearchParams();
+    const code = useRef(searchParams.get('code'));
+    const started = useRef(false);
+    const navigate = useNavigate();
+    const { refresh } = useAuth();
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        if (started.current) return;
+        started.current = true;
+        if (!code.current?.trim()) {
+            setError('OAuth 로그인 콜백이 올바르지 않습니다.');
+            return;
+        }
+
+        navigate('/auth/gauthory/callback', { replace: true });
+        void (async () => {
+            try {
+                const response = await fetch(
+                    '/api/v1/common/auth/gauthory/chartdb/handoff',
+                    {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code: code.current }),
+                    }
+                );
+                if (!response.ok) {
+                    const body = (await response.json().catch(() => null)) as {
+                        message?: string;
+                    } | null;
+                    throw new Error(
+                        body?.message ?? 'OAuth 로그인에 실패했습니다.'
+                    );
+                }
+                if (!(await refresh()))
+                    throw new Error('OAuth 세션을 확인하지 못했습니다.');
+                navigate('/', { replace: true });
+            } catch (cause) {
+                setError(
+                    cause instanceof Error
+                        ? cause.message
+                        : 'OAuth 로그인에 실패했습니다.'
+                );
+            }
+        })();
+    }, [navigate, refresh]);
+
+    return (
+        <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-3 p-6">
+            <h1 className="text-2xl font-semibold">Gauthory 로그인</h1>
+            <p role={error ? 'alert' : undefined}>
+                {error || '로그인 세션을 확인하는 중입니다...'}
+            </p>
+        </main>
+    );
 };
 
 export const LoginPage = () => {
@@ -232,6 +297,17 @@ export const LoginPage = () => {
                     onClick={() => void passkeyLogin()}
                 >
                     패스키로 로그인
+                </button>
+                <button
+                    className="h-10 rounded border"
+                    type="button"
+                    onClick={() =>
+                        window.location.assign(
+                            '/api/v1/common/auth/gauthory/chartdb/authorize'
+                        )
+                    }
+                >
+                    Gauthory로 로그인
                 </button>
                 {error && <p role="alert">{error}</p>}
             </form>

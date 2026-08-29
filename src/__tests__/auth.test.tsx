@@ -8,6 +8,7 @@ import {
     AuthProvider,
     formatCredentialTimestamp,
     LoginPage,
+    OAuthCallbackPage,
     passkeyOptionsError,
 } from '../auth';
 
@@ -108,5 +109,58 @@ describe('passkeyOptionsError', () => {
                 { selector: 'p' }
             )
         ).toHaveTextContent(formatCredentialTimestamp(lastUsedAt));
+    });
+});
+
+describe('OAuthCallbackPage', () => {
+    it('consumes the handoff code and refreshes the session', async () => {
+        let sessionChecks = 0;
+        const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+            if (url.endsWith('/auth/session')) {
+                sessionChecks += 1;
+                return Promise.resolve(
+                    sessionChecks === 1
+                        ? new Response(null, { status: 401 })
+                        : new Response(
+                              JSON.stringify({
+                                  user_id: 'user',
+                                  service: 'chartdb',
+                              }),
+                              {
+                                  headers: {
+                                      'Content-Type': 'application/json',
+                                  },
+                              }
+                          )
+                );
+            }
+            if (url.endsWith('/gauthory/chartdb/handoff')) {
+                expect(init).toMatchObject({
+                    method: 'POST',
+                    body: JSON.stringify({ code: 'handoff-code' }),
+                });
+                return Promise.resolve(new Response(null, { status: 204 }));
+            }
+            return Promise.reject(new Error(`Unexpected request: ${url}`));
+        });
+        vi.stubGlobal('fetch', fetchMock);
+
+        render(
+            <MemoryRouter
+                initialEntries={['/auth/gauthory/callback?code=handoff-code']}
+            >
+                <AuthProvider>
+                    <OAuthCallbackPage />
+                </AuthProvider>
+            </MemoryRouter>
+        );
+
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                '/api/v1/common/auth/gauthory/chartdb/handoff',
+                expect.objectContaining({ method: 'POST' })
+            )
+        );
+        await waitFor(() => expect(sessionChecks).toBe(2));
     });
 });
