@@ -38,7 +38,7 @@ ChartDB는 웹 기반 데이터베이스 다이어그램 편집기입니다. Sma
 - **계정별 저장소**: 다이어그램 메타데이터, 테이블, 관계, 의존성, 영역, 사용자 정의 타입, 메모, 필터와 설정은 `synol-backend-rust` API를 통해 로그인 계정별로 저장됩니다.
 - **정규화된 저장**: 테이블이나 관계 하나를 편집해도 다이어그램 전체 문서를 다시 저장하지 않고 해당 엔터티만 저장합니다.
 - **개발 프록시**: `CHARTDB_BACKEND_URL`로 Vite의 `/api` 프록시 대상 백엔드를 지정합니다. 이 값은 개발 서버용 설정이므로 `VITE_` 접두사를 사용하지 않습니다.
-- **Gauthory OAuth2**: `VITE_GAUTHORY_ENABLED=true`일 때만 Gauthory 로그인 버튼과 callback의 handoff API 호출을 사용합니다. 미설정 또는 `false`이면 둘 다 비활성화되며, 실제 provider/service 활성화 여부는 Synol DB 설정이 결정합니다.
+- **Gauthory OAuth2**: 런타임 환경 변수 `GAUTHORY_ENABLED=true`일 때만 `/config.js`를 통해 Gauthory 로그인 버튼과 callback의 handoff API 호출을 사용합니다. 미설정 또는 `false`이면 둘 다 비활성화되며, 실제 provider/service 활성화 여부는 Synol DB 설정이 결정합니다.
 
 시작 전에 백엔드에 `chartdb` 서비스가 설정되어 있어야 하며, ChartDB origin을 CORS와 WebAuthn 허용 origin에 추가하고 `synol-backend-rust/sql/chartdb.sql`을 운영 데이터베이스에 적용해야 합니다.
 

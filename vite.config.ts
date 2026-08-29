@@ -2,7 +2,21 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import UnpluginInjectPreload from 'unplugin-inject-preload/vite';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+const runtimeConfigPlugin = (env: Record<string, string>): Plugin => ({
+    name: 'chartdb-runtime-config',
+    configureServer(server) {
+        server.middlewares.use('/config.js', (_request, response) => {
+            response.setHeader('Content-Type', 'application/javascript');
+            response.end(
+                `window.env = ${JSON.stringify({
+                    GAUTHORY_ENABLED: env.GAUTHORY_ENABLED ?? 'false',
+                })};`
+            );
+        });
+    },
+});
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -11,6 +25,7 @@ export default defineConfig(({ mode }) => {
     return {
         plugins: [
             react(),
+            runtimeConfigPlugin(env),
             visualizer({
                 filename: './stats/stats.html',
                 open: false,

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n';
 
 afterEach(() => {
+    window.env = undefined;
     vi.unstubAllEnvs();
 });
 import {
@@ -118,7 +119,6 @@ describe('passkeyOptionsError', () => {
 
 describe('OAuthCallbackPage', () => {
     it('does not call the handoff API when Gauthory is disabled', async () => {
-        vi.stubEnv('VITE_GAUTHORY_ENABLED', 'false');
         const requestedUrls: string[] = [];
         const fetchMock = vi.fn((url: string) => {
             requestedUrls.push(url);
@@ -149,7 +149,7 @@ describe('OAuthCallbackPage', () => {
     });
 
     it('consumes the handoff code and refreshes the session', async () => {
-        vi.stubEnv('VITE_GAUTHORY_ENABLED', 'true');
+        window.env = { GAUTHORY_ENABLED: 'true' };
         let sessionChecks = 0;
         const fetchMock = vi.fn((url: string, init?: RequestInit) => {
             if (url.endsWith('/auth/session')) {
