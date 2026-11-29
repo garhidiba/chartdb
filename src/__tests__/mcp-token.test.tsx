@@ -4,7 +4,7 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n';
 import { McpTokenSection } from '../mcp-tokens/mcp-token-section';
-import { listMcpTokens } from '../mcp-tokens/mcp-token-api';
+import { listMcpTokens, mcpClientCommand } from '../mcp-tokens/mcp-token-api';
 
 const PLAIN = 'cdb_mcp_PLAINTEXT_SECRET_VALUE';
 const json = (body: unknown, status = 200) =>
@@ -194,5 +194,127 @@ describe('McpTokenSection', () => {
         expect(
             await screen.findByText('No MCP connection tokens yet.')
         ).toBeInTheDocument();
+    });
+});
+
+const URL_ = `${window.location.origin}/api/v1/chartdb/mcp`;
+const TOKEN = 'cdbmcp_abc-_123';
+
+describe('mcpClientCommand', () => {
+    it.each([
+        [
+            'claude',
+            `claude mcp add --transport http chartdb ${URL_} --header "Authorization: Bearer ${TOKEN}"`,
+        ],
+        [
+            'codex',
+            `export CHARTDB_MCP_TOKEN='${TOKEN}'\ncodex mcp add chartdb --url ${URL_} --bearer-token-env-var CHARTDB_MCP_TOKEN`,
+        ],
+        ['hermes', `hermes mcp add chartdb --url ${URL_} --auth header`],
+        [
+            'agy',
+            `agy mcp add --header "Authorization: Bearer ${TOKEN}" chartdb ${URL_}`,
+        ],
+    ] as const)('builds the %s command', (client, expected) => {
+        expect(mcpClientCommand(client, URL_, TOKEN)).toBe(expected);
+    });
+
+    it('keeps the token out of the hermes command', () => {
+        expect(mcpClientCommand('hermes', URL_, TOKEN)).not.toContain(TOKEN);
+    });
+});
+
+describe('client tabs in the created dialog', () => {
+    const open = async () => {
+        const user = userEvent.setup();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn((_url: string, init?: RequestInit) =>
+                Promise.resolve(
+                    init?.method === 'POST'
+                        ? json({ ...row(), token: TOKEN }, 201)
+                        : json([row()])
+                )
+            )
+        );
+        renderSection();
+        await screen.findByText(/cdb_mcp_ab…/);
+        await user.click(screen.getByRole('button', { name: 'New token' }));
+        await user.type(screen.getByLabelText('Name'), 'laptop');
+        await user.click(screen.getByRole('button', { name: 'Create token' }));
+        await screen.findByLabelText('Token');
+        return user;
+    };
+
+    it('defaults to Claude Code and switches the command per tab', async () => {
+        const user = await open();
+        const tabs = screen.getAllByRole('tab');
+        expect(tabs.map((t) => t.textContent)).toEqual([
+            'Claude Code',
+            'Codex',
+            'Hermes',
+            'agy',
+        ]);
+        expect(
+            screen.getByRole('tab', { name: 'Claude Code' })
+        ).toHaveAttribute('aria-selected', 'true');
+        for (const [name, client] of [
+            ['Codex', 'codex'],
+            ['Hermes', 'hermes'],
+            ['agy', 'agy'],
+            ['Claude Code', 'claude'],
+        ] as const) {
+            await user.click(screen.getByRole('tab', { name }));
+            expect(screen.getByLabelText('Connection command')).toHaveValue(
+                mcpClientCommand(client, URL_, TOKEN)
+            );
+        }
+    });
+
+    it('is keyboard operable and shows the hint', async () => {
+        const user = await open();
+        screen.getByRole('tab', { name: 'Claude Code' }).focus();
+        await user.keyboard('{ArrowRight}');
+        expect(screen.getByRole('tab', { name: 'Codex' })).toHaveFocus();
+        expect(screen.getByText(/CHARTDB_MCP_TOKEN environment/)).toBeVisible();
+    });
+
+    it('copies both Codex lines', async () => {
+        const user = await open();
+        const writeText = vi.fn(() => Promise.resolve());
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText },
+            configurable: true,
+        });
+        await user.click(screen.getByRole('tab', { name: 'Codex' }));
+        const panel = screen.getByRole('tabpanel');
+        await user.click(within(panel).getByRole('button', { name: 'Copy' }));
+        expect(writeText).toHaveBeenCalledWith(
+            mcpClientCommand('codex', URL_, TOKEN)
+        );
+        expect(writeText.mock.calls[0]).toEqual([
+            expect.stringMatching(/^export .*\ncodex mcp add /),
+        ]);
+        expect(
+            await within(screen.getByRole('dialog')).findByRole('status')
+        ).toHaveTextContent('Connection command copied.');
+    });
+
+    it('tells Hermes users to paste the token shown above', async () => {
+        const user = await open();
+        await user.click(screen.getByRole('tab', { name: 'Hermes' }));
+        expect(screen.getByLabelText('Connection command')).not.toHaveValue(
+            expect.stringContaining(TOKEN)
+        );
+        expect(screen.getByText(/paste the token above/)).toBeVisible();
+    });
+
+    it('clears the plaintext when the dialog closes', async () => {
+        const user = await open();
+        await user.click(screen.getByRole('tab', { name: 'agy' }));
+        await user.click(screen.getByRole('button', { name: 'Done' }));
+        await waitFor(() =>
+            expect(document.body.textContent).not.toContain(TOKEN)
+        );
     });
 });
