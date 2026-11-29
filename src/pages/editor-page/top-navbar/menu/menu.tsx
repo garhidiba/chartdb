@@ -521,7 +521,7 @@ export const AccountMenu = () => {
                 </button>
             </DialogTrigger>
             <DialogContent showClose className="max-w-xl">
-                <AccountPanel />
+                <AccountPanel className="-mr-6" />
             </DialogContent>
         </Dialog>
     );

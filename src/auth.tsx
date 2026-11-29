@@ -16,6 +16,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { isGauthoryEnabled } from '@/lib/env';
 import { McpTokenSection } from '@/mcp-tokens/mcp-token-section';
+import { ScrollArea } from '@/components/scroll-area/scroll-area';
+import { cn } from '@/lib/utils';
 
 type Session = { user_id: string; service: string };
 type Auth = {
@@ -336,7 +338,7 @@ export const formatCredentialTimestamp = (value: string) =>
         timeStyle: 'short',
     }).format(new Date(value));
 
-export const AccountPanel = () => {
+export const AccountPanel = ({ className }: { className?: string }) => {
     const { logout } = useAuth();
     const { t } = useTranslation();
     const [message, setMessage] = useState('');
@@ -475,124 +477,138 @@ export const AccountPanel = () => {
         if (response.ok) await loadCredentials();
     };
     return (
-        <div className="flex max-h-[72vh] flex-col gap-5 overflow-y-auto pr-1">
-            <header className="pr-8">
-                <h1 className="text-lg font-semibold tracking-tight">
-                    {t('account.title')}
-                </h1>
-            </header>
-            <section className="border-t pt-5">
-                <h2 className="mb-3 text-sm font-medium">
-                    {t('account.password')}
-                </h2>
-                <form className="flex flex-col gap-3" onSubmit={changePassword}>
-                    <input
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        name="current_password"
-                        type="password"
-                        placeholder={t('account.current_password')}
-                        required
-                    />
-                    <input
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        name="new_password"
-                        type="password"
-                        placeholder={t('account.new_password')}
-                        minLength={8}
-                        required
-                    />
-                    <input
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        name="confirm_password"
-                        type="password"
-                        placeholder={t('account.confirm_password')}
-                        minLength={8}
-                        required
-                    />
-                    <button
-                        className="h-9 w-fit rounded-md bg-pink-600 px-4 text-sm font-medium text-primary-foreground hover:bg-pink-500"
-                        type="submit"
-                    >
-                        {t('account.change_password')}
-                    </button>
-                </form>
-            </section>
-            <section className="border-t pt-5">
-                <h2 className="mb-3 text-sm font-medium">
-                    {t('account.passkey')}
-                </h2>
-                <button
-                    className="h-9 rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent"
-                    onClick={registerPasskey}
-                >
-                    {t('account.register_passkey')}
-                </button>
-                <ul className="mt-4 divide-y border-y">
-                    {credentials.map((credential) => (
-                        <li
-                            className="flex flex-wrap items-center gap-2 py-3"
-                            key={credential.id}
-                        >
-                            <input
-                                className="h-9 min-w-40 flex-1 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                aria-label={t('account.passkey_alias')}
-                                value={aliases[credential.id] ?? ''}
-                                onChange={(event) =>
-                                    setAliases((current) => ({
-                                        ...current,
-                                        [credential.id]: event.target.value,
-                                    }))
-                                }
-                                placeholder={t('account.passkey_alias')}
-                            />
-                            <p className="w-full text-xs text-muted-foreground">
-                                {t('account.passkey_registered_at')}:{' '}
-                                {formatCredentialTimestamp(
-                                    credential.created_at
-                                )}
-                                {' · '}
-                                {t('account.passkey_last_used_at')}:{' '}
-                                {credential.last_used_at
-                                    ? formatCredentialTimestamp(
-                                          credential.last_used_at
-                                      )
-                                    : t('account.passkey_never_used')}
-                            </p>
-                            <button
-                                className="h-9 rounded-md px-3 text-xs font-medium hover:bg-accent"
-                                type="button"
-                                onClick={() => void saveAlias(credential.id)}
-                            >
-                                {t('account.save')}
-                            </button>
-                            <button
-                                className="h-9 rounded-md px-3 text-xs font-medium text-destructive hover:bg-destructive/10"
-                                type="button"
-                                onClick={() =>
-                                    void deleteCredential(credential.id)
-                                }
-                            >
-                                {t('account.delete')}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            </section>
-            <McpTokenSection formatTimestamp={formatCredentialTimestamp} />
-            <button
-                className="h-9 w-fit rounded-md px-3 text-sm font-medium text-destructive hover:bg-destructive/10"
-                onClick={() =>
-                    void logout().then(() => window.location.assign('/login'))
-                }
-            >
-                {t('account.logout')}
-            </button>
-            {message && (
-                <p className="text-sm text-muted-foreground" role="status">
-                    {message}
-                </p>
+        <ScrollArea
+            className={cn(
+                '[&>[data-radix-scroll-area-viewport]]:max-h-[72vh] [&>[data-radix-scroll-area-viewport]>div]:!block',
+                className
             )}
-        </div>
+        >
+            <div className="flex flex-col gap-5 pr-6">
+                <header className="pr-8">
+                    <h1 className="text-lg font-semibold tracking-tight">
+                        {t('account.title')}
+                    </h1>
+                </header>
+                <section className="border-t pt-5">
+                    <h2 className="mb-3 text-sm font-medium">
+                        {t('account.password')}
+                    </h2>
+                    <form
+                        className="flex flex-col gap-3"
+                        onSubmit={changePassword}
+                    >
+                        <input
+                            className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            name="current_password"
+                            type="password"
+                            placeholder={t('account.current_password')}
+                            required
+                        />
+                        <input
+                            className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            name="new_password"
+                            type="password"
+                            placeholder={t('account.new_password')}
+                            minLength={8}
+                            required
+                        />
+                        <input
+                            className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            name="confirm_password"
+                            type="password"
+                            placeholder={t('account.confirm_password')}
+                            minLength={8}
+                            required
+                        />
+                        <button
+                            className="h-9 w-fit rounded-md bg-pink-600 px-4 text-sm font-medium text-primary-foreground hover:bg-pink-500"
+                            type="submit"
+                        >
+                            {t('account.change_password')}
+                        </button>
+                    </form>
+                </section>
+                <section className="border-t pt-5">
+                    <h2 className="mb-3 text-sm font-medium">
+                        {t('account.passkey')}
+                    </h2>
+                    <button
+                        className="h-9 rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent"
+                        onClick={registerPasskey}
+                    >
+                        {t('account.register_passkey')}
+                    </button>
+                    <ul className="mt-4 divide-y border-y">
+                        {credentials.map((credential) => (
+                            <li
+                                className="flex flex-wrap items-center gap-2 py-3"
+                                key={credential.id}
+                            >
+                                <input
+                                    className="h-9 min-w-40 flex-1 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                    aria-label={t('account.passkey_alias')}
+                                    value={aliases[credential.id] ?? ''}
+                                    onChange={(event) =>
+                                        setAliases((current) => ({
+                                            ...current,
+                                            [credential.id]: event.target.value,
+                                        }))
+                                    }
+                                    placeholder={t('account.passkey_alias')}
+                                />
+                                <p className="w-full text-xs text-muted-foreground">
+                                    {t('account.passkey_registered_at')}:{' '}
+                                    {formatCredentialTimestamp(
+                                        credential.created_at
+                                    )}
+                                    {' · '}
+                                    {t('account.passkey_last_used_at')}:{' '}
+                                    {credential.last_used_at
+                                        ? formatCredentialTimestamp(
+                                              credential.last_used_at
+                                          )
+                                        : t('account.passkey_never_used')}
+                                </p>
+                                <button
+                                    className="h-9 rounded-md px-3 text-xs font-medium hover:bg-accent"
+                                    type="button"
+                                    onClick={() =>
+                                        void saveAlias(credential.id)
+                                    }
+                                >
+                                    {t('account.save')}
+                                </button>
+                                <button
+                                    className="h-9 rounded-md px-3 text-xs font-medium text-destructive hover:bg-destructive/10"
+                                    type="button"
+                                    onClick={() =>
+                                        void deleteCredential(credential.id)
+                                    }
+                                >
+                                    {t('account.delete')}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+                <McpTokenSection formatTimestamp={formatCredentialTimestamp} />
+                <button
+                    className="h-9 w-fit rounded-md px-3 text-sm font-medium text-destructive hover:bg-destructive/10"
+                    onClick={() =>
+                        void logout().then(() =>
+                            window.location.assign('/login')
+                        )
+                    }
+                >
+                    {t('account.logout')}
+                </button>
+                {message && (
+                    <p className="text-sm text-muted-foreground" role="status">
+                        {message}
+                    </p>
+                )}
+            </div>
+        </ScrollArea>
     );
 };
 
