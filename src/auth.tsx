@@ -15,6 +15,7 @@ import {
 } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { isGauthoryEnabled } from '@/lib/env';
+import { McpTokenSection } from '@/mcp-tokens/mcp-token-section';
 
 type Session = { user_id: string; service: string };
 type Auth = {
@@ -577,6 +578,7 @@ export const AccountPanel = () => {
                     ))}
                 </ul>
             </section>
+            <McpTokenSection formatTimestamp={formatCredentialTimestamp} />
             <button
                 className="h-9 w-fit rounded-md px-3 text-sm font-medium text-destructive hover:bg-destructive/10"
                 onClick={() =>
