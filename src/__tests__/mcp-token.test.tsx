@@ -300,6 +300,26 @@ describe('client tabs in the created dialog', () => {
         ).toHaveTextContent('Connection command copied.');
     });
 
+    it('wraps the command and copies it unchanged', async () => {
+        const user = await open();
+        const writeText = vi.fn(() => Promise.resolve());
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText },
+            configurable: true,
+        });
+        const field = screen.getByLabelText('Connection command');
+        expect(field).not.toHaveAttribute('wrap', 'off');
+        expect(field).toHaveClass('whitespace-pre-wrap');
+        await user.click(
+            within(screen.getByRole('tabpanel')).getByRole('button', {
+                name: 'Copy',
+            })
+        );
+        expect(writeText).toHaveBeenCalledWith(
+            mcpClientCommand('claude', URL_, TOKEN)
+        );
+    });
+
     it('tells Hermes users to paste the token shown above', async () => {
         const user = await open();
         await user.click(screen.getByRole('tab', { name: 'Hermes' }));
