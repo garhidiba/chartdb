@@ -84,6 +84,57 @@ export const en = {
             passkey_deleted: 'Passkey deleted.',
             delete_confirm: 'Delete this passkey?',
         },
+        mcp_token: {
+            title: 'MCP connection tokens',
+            description:
+                'Tokens that let MCP clients such as Claude Code access your diagrams.',
+            new: 'New token',
+            create_title: 'New MCP connection token',
+            create_description:
+                'Give the token a name you will recognize, and choose when it expires.',
+            name: 'Name',
+            name_placeholder: 'e.g. Claude Code on my laptop',
+            expires_in: 'Expiration',
+            unlimited: 'No expiration',
+            '30_days': '30 days',
+            '90_days': '90 days',
+            '365_days': '365 days',
+            create: 'Create token',
+            created_title: 'Token created',
+            created_description:
+                'Copy it now and connect your MCP client with the command below.',
+            show_once_warning:
+                'This token is shown only once. It cannot be viewed again after you close this dialog.',
+            token: 'Token',
+            command: 'Connection command',
+            copy: 'Copy',
+            copied: '{{what}} copied.',
+            copy_failed:
+                'Could not copy. Select the text and copy it manually.',
+            done: 'Done',
+            created_at: 'Created',
+            last_used_at: 'Last used',
+            never_used: 'Never used',
+            expires_at: 'Expires',
+            status_active: 'Active',
+            status_expired: 'Expired',
+            status_revoked: 'Revoked',
+            revoke: 'Revoke',
+            revoke_named: 'Revoke token {{name}}',
+            revoke_title: 'Revoke token',
+            revoke_confirm:
+                'Revoke "{{name}}"? MCP clients using it will lose access immediately.',
+            revoked_done: 'Token "{{name}}" revoked.',
+            cancel: 'Cancel',
+            loading: 'Loading tokens',
+            empty: 'No MCP connection tokens yet.',
+            error_limit:
+                'You can have up to 10 active tokens. Revoke one and try again.',
+            error_unauthorized: 'Your session has expired. Log in again.',
+            error_network:
+                'Could not reach the server. Check your connection and try again.',
+            error_unknown: 'Something went wrong. Try again.',
+        },
         share: {
             title: 'Share diagram',
             description: 'Anyone with this link can view the diagram.',

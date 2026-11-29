@@ -85,6 +85,57 @@ export const ko_KR: LanguageTranslation = {
             passkey_deleted: '패스키를 삭제했습니다.',
             delete_confirm: '이 패스키를 삭제할까요?',
         },
+        mcp_token: {
+            title: 'MCP 연결 토큰',
+            description:
+                'Claude Code 같은 MCP 클라이언트가 내 다이어그램에 접근할 때 쓰는 토큰입니다.',
+            new: '새 토큰',
+            create_title: '새 MCP 연결 토큰',
+            create_description:
+                '알아보기 쉬운 이름을 정하고 만료 기간을 선택하세요.',
+            name: '이름',
+            name_placeholder: '예: 내 노트북의 Claude Code',
+            expires_in: '만료 기간',
+            unlimited: '만료 없음',
+            '30_days': '30일',
+            '90_days': '90일',
+            '365_days': '365일',
+            create: '토큰 발급',
+            created_title: '토큰을 발급했습니다',
+            created_description:
+                '지금 복사한 뒤 아래 명령으로 MCP 클라이언트를 연결하세요.',
+            show_once_warning:
+                '이 토큰은 지금 한 번만 표시됩니다. 대화상자를 닫으면 다시 볼 수 없습니다.',
+            token: '토큰',
+            command: '연결 명령',
+            copy: '복사',
+            copied: '복사했습니다: {{what}}',
+            copy_failed:
+                '복사하지 못했습니다. 텍스트를 선택해 직접 복사하세요.',
+            done: '완료',
+            created_at: '생성',
+            last_used_at: '마지막 사용',
+            never_used: '사용 안 함',
+            expires_at: '만료',
+            status_active: '활성',
+            status_expired: '만료됨',
+            status_revoked: '폐기됨',
+            revoke: '폐기',
+            revoke_named: '{{name}} 토큰 폐기',
+            revoke_title: '토큰 폐기',
+            revoke_confirm:
+                '"{{name}}" 토큰을 폐기할까요? 이 토큰을 쓰는 MCP 클라이언트는 즉시 접근할 수 없게 됩니다.',
+            revoked_done: '"{{name}}" 토큰을 폐기했습니다.',
+            cancel: '취소',
+            loading: '토큰을 불러오는 중',
+            empty: '발급한 MCP 연결 토큰이 없습니다.',
+            error_limit:
+                '활성 토큰은 최대 10개까지 만들 수 있습니다. 하나를 폐기한 뒤 다시 시도하세요.',
+            error_unauthorized: '로그인이 만료되었습니다. 다시 로그인하세요.',
+            error_network:
+                '서버에 연결하지 못했습니다. 네트워크를 확인하고 다시 시도하세요.',
+            error_unknown: '문제가 발생했습니다. 다시 시도하세요.',
+        },
         share: {
             title: '다이어그램 공유',
             description:
