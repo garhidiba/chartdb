@@ -3,6 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/button/button';
 import { Input } from '@/components/input/input';
+import { Textarea } from '@/components/textarea/textarea';
+import {
+    Tabs,
+    TabsContent,
+    TabsList,
+    TabsTrigger,
+} from '@/components/tabs/tabs';
 import {
     Dialog,
     DialogContent,
@@ -24,12 +31,14 @@ import {
 import {
     createMcpToken,
     listMcpTokens,
-    mcpAddCommand,
+    MCP_CLIENTS,
+    mcpClientCommand,
     mcpEndpointUrl,
     McpTokenError,
     mcpTokenStatus,
     revokeMcpToken,
     type CreatedMcpToken,
+    type McpClient,
     type McpToken,
 } from './mcp-token-api';
 
@@ -65,6 +74,7 @@ const CreateTokenDialog: React.FC<CreateDialogProps> = ({
     // The plaintext token lives only in this state; closing clears it.
     const [created, setCreated] = useState<CreatedMcpToken>();
     const [status, setStatus] = useState('');
+    const [client, setClient] = useState<McpClient>('claude');
     const tokenRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -77,6 +87,7 @@ const CreateTokenDialog: React.FC<CreateDialogProps> = ({
             setName('');
             setError(undefined);
             setStatus('');
+            setClient('claude');
         }
         onOpenChange(next);
     };
@@ -109,9 +120,10 @@ const CreateTokenDialog: React.FC<CreateDialogProps> = ({
         }
     };
 
-    const command = created
-        ? mcpAddCommand(mcpEndpointUrl(), created.token)
-        : '';
+    const commandFor = (target: McpClient) =>
+        created
+            ? mcpClientCommand(target, mcpEndpointUrl(), created.token)
+            : '';
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -170,33 +182,71 @@ const CreateTokenDialog: React.FC<CreateDialogProps> = ({
                                 </Button>
                             </div>
                         </div>
-                        <div className="flex flex-col gap-1">
-                            <label
-                                className="text-sm font-medium"
-                                htmlFor="mcp-token-command"
+                        <Tabs
+                            value={client}
+                            onValueChange={(value) =>
+                                setClient(value as McpClient)
+                            }
+                        >
+                            <TabsList
+                                aria-label={t('mcp_token.client')}
+                                className="h-auto flex-wrap"
                             >
-                                {t('mcp_token.command')}
-                            </label>
-                            <div className="flex gap-2">
-                                <Input
-                                    id="mcp-token-command"
-                                    value={command}
-                                    readOnly
-                                    className="font-mono text-xs"
-                                />
-                                <Button
-                                    variant="outline"
-                                    onClick={() =>
-                                        void copy(
-                                            command,
-                                            t('mcp_token.command')
-                                        )
-                                    }
-                                >
-                                    {t('mcp_token.copy')}
-                                </Button>
-                            </div>
-                        </div>
+                                {MCP_CLIENTS.map((item) => (
+                                    <TabsTrigger key={item} value={item}>
+                                        {t(`mcp_token.client_${item}`)}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                            {MCP_CLIENTS.map((item) => {
+                                const command = commandFor(item);
+                                const hint = t(`mcp_token.hint_${item}`, {
+                                    defaultValue: '',
+                                });
+                                return (
+                                    <TabsContent
+                                        key={item}
+                                        value={item}
+                                        className="flex flex-col gap-1"
+                                    >
+                                        <label
+                                            className="text-sm font-medium"
+                                            htmlFor="mcp-token-command"
+                                        >
+                                            {t('mcp_token.command')}
+                                        </label>
+                                        <div className="flex items-start gap-2">
+                                            <Textarea
+                                                id="mcp-token-command"
+                                                value={command}
+                                                readOnly
+                                                rows={
+                                                    command.split('\n').length
+                                                }
+                                                wrap="off"
+                                                className="min-h-0 resize-none font-mono text-xs"
+                                            />
+                                            <Button
+                                                variant="outline"
+                                                onClick={() =>
+                                                    void copy(
+                                                        command,
+                                                        t('mcp_token.command')
+                                                    )
+                                                }
+                                            >
+                                                {t('mcp_token.copy')}
+                                            </Button>
+                                        </div>
+                                        {hint && (
+                                            <p className="text-sm text-muted-foreground">
+                                                {hint}
+                                            </p>
+                                        )}
+                                    </TabsContent>
+                                );
+                            })}
+                        </Tabs>
                         <p
                             className="min-h-5 text-sm text-muted-foreground"
                             role="status"

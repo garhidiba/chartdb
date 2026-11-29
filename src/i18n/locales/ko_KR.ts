@@ -108,6 +108,15 @@ export const ko_KR: LanguageTranslation = {
                 '이 토큰은 지금 한 번만 표시됩니다. 대화상자를 닫으면 다시 볼 수 없습니다.',
             token: '토큰',
             command: '연결 명령',
+            client: 'MCP 클라이언트',
+            client_claude: 'Claude Code',
+            client_codex: 'Codex',
+            client_hermes: 'Hermes',
+            client_agy: 'agy',
+            hint_codex:
+                'Codex는 토큰을 CHARTDB_MCP_TOKEN 환경변수에서 읽습니다. Codex를 실행하는 셸에 이 값이 있어야 하므로 export 줄을 셸 프로필(예: ~/.zshrc)에도 추가하세요.',
+            hint_hermes:
+                '이 명령에는 토큰이 들어 있지 않습니다. 실행하면 나오는 프롬프트에서 "Does this server require authentication?"에 Y를 입력하고, "API key / Bearer token"에는 위의 토큰을 붙여넣으세요(입력은 화면에 표시되지 않으며 "Bearer " 접두사는 있어도 없어도 됩니다). 도구 활성화 질문에도 Y를 입력하세요. 토큰은 ~/.hermes/.env에 저장됩니다.',
             copy: '복사',
             copied: '복사했습니다: {{what}}',
             copy_failed:

@@ -107,6 +107,15 @@ export const en = {
                 'This token is shown only once. It cannot be viewed again after you close this dialog.',
             token: 'Token',
             command: 'Connection command',
+            client: 'MCP client',
+            client_claude: 'Claude Code',
+            client_codex: 'Codex',
+            client_hermes: 'Hermes',
+            client_agy: 'agy',
+            hint_codex:
+                'Codex reads the token from the CHARTDB_MCP_TOKEN environment variable, so also add the export line to your shell profile (for example ~/.zshrc).',
+            hint_hermes:
+                'The command does not contain the token. When prompted, answer Y to "Does this server require authentication?", paste the token above at "API key / Bearer token" (input is hidden, and the "Bearer " prefix is optional), and answer Y to enable the tools. The token is stored in ~/.hermes/.env.',
             copy: 'Copy',
             copied: '{{what}} copied.',
             copy_failed:
