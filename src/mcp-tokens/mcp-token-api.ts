@@ -95,6 +95,28 @@ export const revokeMcpToken = async (id: string): Promise<void> => {
 export const mcpAddCommand = (url: string, token: string) =>
     `claude mcp add --transport http chartdb ${url} --header "Authorization: Bearer ${token}"`;
 
+export const MCP_CLIENTS = ['claude', 'codex', 'hermes', 'agy'] as const;
+export type McpClient = (typeof MCP_CLIENTS)[number];
+
+// Token is `cdbmcp_` + base64url, so single quotes need no escaping.
+// Hermes prompts for the token, so it never appears in its command.
+export const mcpClientCommand = (
+    client: McpClient,
+    url: string,
+    token: string
+): string => {
+    switch (client) {
+        case 'claude':
+            return mcpAddCommand(url, token);
+        case 'codex':
+            return `export CHARTDB_MCP_TOKEN='${token}'\ncodex mcp add chartdb --url ${url} --bearer-token-env-var CHARTDB_MCP_TOKEN`;
+        case 'hermes':
+            return `hermes mcp add chartdb --url ${url} --auth header`;
+        case 'agy':
+            return `agy mcp add --header "Authorization: Bearer ${token}" chartdb ${url}`;
+    }
+};
+
 export const mcpTokenStatus = (
     token: McpToken,
     now = Date.now()
