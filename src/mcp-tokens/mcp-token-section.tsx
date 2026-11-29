@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/button/button';
@@ -43,6 +49,37 @@ import {
 } from './mcp-token-api';
 
 const expirationOptions = [null, 30, 90, 365] as const;
+
+// Read-only multi-line value that wraps instead of scrolling horizontally and
+// grows to fit its content (re-measured when the width changes).
+const WrappedCommand: React.FC<{ id: string; value: string }> = ({
+    id,
+    value,
+}) => {
+    const ref = useRef<HTMLTextAreaElement>(null);
+    const fit = useCallback(() => {
+        const element = ref.current;
+        if (!element) return;
+        element.style.height = 'auto';
+        if (element.scrollHeight > 0)
+            element.style.height = `${element.scrollHeight}px`;
+    }, []);
+    useLayoutEffect(fit, [fit, value]);
+    useEffect(() => {
+        window.addEventListener('resize', fit);
+        return () => window.removeEventListener('resize', fit);
+    }, [fit]);
+    return (
+        <Textarea
+            id={id}
+            ref={ref}
+            value={value}
+            readOnly
+            rows={value.split('\n').length}
+            className="min-h-0 resize-none overflow-hidden whitespace-pre-wrap break-all font-mono text-xs"
+        />
+    );
+};
 
 const useErrorText = () => {
     const { t } = useTranslation();
@@ -216,18 +253,13 @@ const CreateTokenDialog: React.FC<CreateDialogProps> = ({
                                             {t('mcp_token.command')}
                                         </label>
                                         <div className="flex items-start gap-2">
-                                            <Textarea
+                                            <WrappedCommand
                                                 id="mcp-token-command"
                                                 value={command}
-                                                readOnly
-                                                rows={
-                                                    command.split('\n').length
-                                                }
-                                                wrap="off"
-                                                className="min-h-0 resize-none font-mono text-xs"
                                             />
                                             <Button
                                                 variant="outline"
+                                                className="shrink-0"
                                                 onClick={() =>
                                                     void copy(
                                                         command,
